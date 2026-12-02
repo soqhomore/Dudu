@@ -21,8 +21,14 @@ enum Pane: String, CaseIterable, Identifiable {
     case clean = "캐시 정리"
     case folders = "큰 폴더"
     case installers = "설치 파일"
+    case designCaches = "디자인 툴 캐시"
+    case screenshots = "스크린샷"
+    case archives = "압축 파일"
 
     var id: Self { self }
+
+    static let basics: [Pane] = [.overview, .clean, .folders, .installers]
+    static let forDesigners: [Pane] = [.designCaches, .screenshots, .archives]
 
     var symbol: String {
         switch self {
@@ -30,6 +36,9 @@ enum Pane: String, CaseIterable, Identifiable {
         case .clean: "sparkles"
         case .folders: "folder"
         case .installers: "shippingbox"
+        case .designCaches: "paintpalette"
+        case .screenshots: "camera.viewfinder"
+        case .archives: "doc.zipper"
         }
     }
 }
@@ -40,8 +49,13 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(Pane.allCases, selection: $selection) { pane in
-                Label(pane.rawValue, systemImage: pane.symbol)
+            List(selection: $selection) {
+                Section("기본") {
+                    ForEach(Pane.basics) { pane in Label(pane.rawValue, systemImage: pane.symbol) }
+                }
+                Section("디자이너용") {
+                    ForEach(Pane.forDesigners) { pane in Label(pane.rawValue, systemImage: pane.symbol) }
+                }
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180)
             .safeAreaInset(edge: .bottom) { sidebarFooter }
@@ -51,6 +65,9 @@ struct ContentView: View {
             case .clean: CleanView(onFinish: refreshUsage)
             case .folders: FoldersView()
             case .installers: InstallersView(onFinish: refreshUsage)
+            case .designCaches: DesignCacheView(onFinish: refreshUsage)
+            case .screenshots: ScreenshotsView(onFinish: refreshUsage)
+            case .archives: ArchivesView(onFinish: refreshUsage)
             }
         }
     }

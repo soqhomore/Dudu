@@ -21,3 +21,27 @@
 
 ## 빌더 재량
 - 출력 파싱 세부, 레이아웃 간격, 아이콘(SF Symbols)
+
+---
+
+# v1.1 추가 설계 (2026-12-02)
+
+세 화면을 사이드바에 추가. 공통 원칙: 목록 → 사용자가 선택 → 확인 → 실행.
+
+## 디자인 툴 캐시
+- 앱별 규칙(이름, 경로 패턴, 실행 중 확인용 번들 ID)으로 용량 표시
+- 규칙: Adobe(미디어 캐시·Peak Files·Caches/Adobe·Caches/com.adobe.*·Camera Raw 캐시), Figma(DesktopProfile/*/Cache·Code Cache·GPUCache·Dawn*), Sketch, Xmind(Electron 캐시 폴더만; `vana`는 사용자 문서라 제외)
+- Blender·C4D는 확실한 사용자 캐시 경로가 없어 제외 (추측 경로로 지우지 않음)
+- 캐시는 다시 생기므로 **영구 삭제**(휴지통으로 보내면 공간이 안 생김). 폴더 자체가 아니라 폴더 안의 내용만 삭제
+- 해당 앱이 실행 중이면 그 규칙은 비활성화하고 "앱을 종료하세요" 표시
+
+## 스크린샷·화면 기록
+- 위치: `defaults read com.apple.screencapture location`(없으면 ~/Desktop) + Desktop·Downloads·Documents·Pictures
+- 판별: xattr `com.apple.metadata:kMDItemIsScreenCapture` 있음, 또는 이름이 `스크린샷`/`Screenshot`/`Screen Shot`/`화면 기록`/`Screen Recording`으로 시작
+- 월별로 묶어서 표시하고 "30일 지난 것 선택" 버튼 제공. **휴지통으로** 이동
+
+## 원본이 있는 압축 파일
+- Desktop·Downloads·Documents의 .zip 목록에서 zip 중앙 디렉터리를 직접 읽음 (외부 명령 없음)
+- 원본 후보 폴더: zip과 같은 폴더(D), D/<zip 이름>
+- zip 안의 모든 파일(`__MACOSX`, `.DS_Store` 제외)이 후보 폴더에 **같은 경로·같은 크기**로 있을 때만 "원본 있음"
+- ZIP64나 이름 인코딩이 맞지 않으면 일치 안 함으로 처리 (안전한 쪽으로 판단). **휴지통으로** 이동

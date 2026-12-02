@@ -134,19 +134,10 @@ public enum InstallerScanner {
         for case let url as URL in enumerator where extensions.contains(url.pathExtension.lowercased()) {
             guard let values = try? url.resourceValues(forKeys: Set(keys)) else { continue }
             // .pkg can be a bundle directory; size those by walking their contents.
-            let size = values.isRegularFile == true ? Int64(values.fileSize ?? 0) : directorySize(url)
+            let size = values.isRegularFile == true ? Int64(values.fileSize ?? 0) : FileOps.size(of: url)
             files.append(InstallerFile(url: url, size: size, modified: values.contentModificationDate ?? .distantPast))
         }
         return files.sorted { $0.size > $1.size }
-    }
-
-    private static func directorySize(_ url: URL) -> Int64 {
-        guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
-        var total: Int64 = 0
-        for case let file as URL in enumerator {
-            total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-        }
-        return total
     }
 }
 
