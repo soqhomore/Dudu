@@ -7,7 +7,7 @@ struct ArchivesView: View {
     @State private var selection = Set<ArchiveMatch.ID>()
     @State private var isLoading = false
     @State private var confirming = false
-    @State private var errorText: String?
+    @EnvironmentObject private var trash: TrashCoordinator
     @State private var sortOrder = [KeyPathComparator(\ArchiveMatch.size, order: .reverse)]
 
     private var selectedMatches: [ArchiveMatch] { matches.filter { selection.contains($0.id) } }
@@ -41,19 +41,17 @@ struct ArchivesView: View {
         .navigationSubtitle("원본이 남아 있는 .zip")
         .toolbar {
             Button("새로 고침", systemImage: "arrow.clockwise", action: load).disabled(isLoading)
-            Button("휴지통으로", systemImage: "trash") { confirming = true }.disabled(selection.isEmpty)
+            Button("휴지통으로", systemImage: "trash") { confirming = true }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(selection.isEmpty)
         }
         .confirmationDialog("압축 파일 \(selection.count)개를 휴지통으로 옮길까요?", isPresented: $confirming) {
             Button("휴지통으로 옮기기", role: .destructive, action: trashSelected)
         } message: {
             Text("원본 폴더는 그대로 남아요. \(selectedBytes.formattedBytes)가 확보돼요.")
         }
-        .alert("일부 파일을 옮기지 못했어요", isPresented: .constant(errorText != nil)) {
-            Button("확인") { errorText = nil }
-        } message: {
-            Text(errorText ?? "")
-        }
         .task { load() }
+        .onReceive(NotificationCenter.default.publisher(for: .duduFilesRestored)) { _ in load() }
     }
 
     private var table: some View {
@@ -75,6 +73,7 @@ struct ArchivesView: View {
             .width(80)
         }
         .onChange(of: sortOrder) { _, order in matches.sort(using: order) }
+        .quickLookOnSpace(selectedMatches.map(\.url))
         .contextMenu(forSelectionType: ArchiveMatch.ID.self) { ids in
             Button("압축 파일 Finder에서 보기") { NSWorkspace.shared.activateFileViewerSelecting(Array(ids)) }
             Button("원본 폴더 열기") {
@@ -101,10 +100,13 @@ struct ArchivesView: View {
     }
 
     private func trashSelected() {
-        let failed = FileOps.trash(selectedMatches.map(\.url))
-        if !failed.isEmpty { errorText = failed.joined(separator: ", ") }
-        selection.removeAll()
-        load()
-        onFinish()
+        let urls = selectedMatches.map(\.url)
+        let bytes = selectedBytes
+        Task {
+            await trash.trash(urls, bytes: bytes)
+            selection.removeAll()
+            load()
+            onFinish()
+        }
     }
 }

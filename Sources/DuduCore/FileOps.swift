@@ -19,14 +19,32 @@ public enum FileOps {
         return total
     }
 
-    /// Moves each URL to the Trash and returns the names that could not be moved.
-    public static func trash(_ urls: [URL]) -> [String] {
-        urls.compactMap { url in
+    /// Moves each URL to the Trash, remembering where each one went so it can be put back.
+    public static func trash(_ urls: [URL]) -> TrashOutcome {
+        var outcome = TrashOutcome()
+        for url in urls {
+            var resulting: NSURL?
             do {
-                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
+                outcome.records.append(TrashRecord(original: url, trashed: (resulting as URL?) ?? url))
+            } catch {
+                outcome.failed.append(url)
+            }
+        }
+        return outcome
+    }
+
+    /// Puts trashed items back where they were. Never overwrites something that now exists there.
+    /// Returns the names that could not be restored.
+    public static func restore(_ records: [TrashRecord]) -> [String] {
+        records.compactMap { record in
+            guard !FileManager.default.fileExists(atPath: record.original.path) else { return record.original.lastPathComponent }
+            do {
+                try FileManager.default.createDirectory(at: record.original.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try FileManager.default.moveItem(at: record.trashed, to: record.original)
                 return nil
             } catch {
-                return url.lastPathComponent
+                return record.original.lastPathComponent
             }
         }
     }
@@ -47,5 +65,25 @@ public enum FileOps {
                 visit(url, values)
             }
         }
+    }
+}
+
+public struct TrashRecord: Hashable, Sendable {
+    public let original: URL
+    public let trashed: URL
+
+    public init(original: URL, trashed: URL) {
+        self.original = original
+        self.trashed = trashed
+    }
+}
+
+public struct TrashOutcome: Sendable {
+    public var records: [TrashRecord] = []
+    public var failed: [URL] = []
+
+    public init(records: [TrashRecord] = [], failed: [URL] = []) {
+        self.records = records
+        self.failed = failed
     }
 }

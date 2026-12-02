@@ -160,5 +160,104 @@ check(ZipReader.entries(of: work.appendingPathComponent("broken.zip")) == nil, "
 check(ZipReader.parseCentralDirectory(Data(), expectedCount: 1) == nil, "truncated directory returns nil")
 try FileManager.default.removeItem(at: work)
 
+// MARK: 1.3 — app uninstall, orphans, undo
+
+let lib = try makeTempDir()
+func touch(_ path: String, bytes: Int = 10) throws { try write(bytes, to: lib.appendingPathComponent(path)) }
+let figma = InstalledApp(url: URL(fileURLWithPath: "/Applications/Figma.app"), name: "Figma", bundleID: "com.figma.Desktop")
+try touch("Caches/com.figma.Desktop/x")
+try touch("Caches/com.figma.DesktopBeta/x")              // different app sharing a prefix
+try touch("Logs/Figma/log.txt")
+try touch("Preferences/com.figma.Desktop.plist")
+try touch("Preferences/com.figma.Desktop.helper.plist")
+try touch("Preferences/ByHost/com.figma.Desktop.1A2B3C4D-0000-1111-2222-333344445555.plist")
+try touch("Saved Application State/com.figma.Desktop.savedState/data")
+try touch("LaunchAgents/com.figma.Desktop.agent.plist")
+try touch("Application Support/Figma/DesktopProfile/x", bytes: 500)
+try touch("Containers/com.figma.Desktop/Data/x")
+try touch("Group Containers/ABCDE12345.com.figma.Desktop/x")
+try touch("Application Support/Figma Tools/x")            // similar name, not the app
+let figmaLeftovers = LeftoverFinder.leftovers(for: figma, library: lib)
+let figmaNames = Set(figmaLeftovers.map { $0.url.lastPathComponent })
+check(figmaNames == ["com.figma.Desktop", "Figma", "com.figma.Desktop.plist", "com.figma.Desktop.helper.plist",
+                     "com.figma.Desktop.1A2B3C4D-0000-1111-2222-333344445555.plist", "com.figma.Desktop.savedState",
+                     "com.figma.Desktop.agent.plist", "ABCDE12345.com.figma.Desktop"],
+      "app leftovers matched by bundle ID and exact name only (got \(figmaNames.sorted()))")
+check(figmaLeftovers.filter { $0.url.lastPathComponent == "com.figma.Desktop" }.count == 2, "cache and container both found")
+check(figmaLeftovers.first(where: { $0.url.lastPathComponent == "Figma" && $0.kind == .userData })?.kind.selectedByDefault == false,
+      "app data is not preselected")
+check(figmaLeftovers.first(where: { $0.url.lastPathComponent == "com.figma.Desktop.plist" })?.kind.selectedByDefault == true,
+      "settings are preselected")
+check(figmaLeftovers.map(\.kind) == figmaLeftovers.map(\.kind).sorted(), "leftovers grouped by kind")
+
+check(LeftoverFinder.inferredBundleID(from: "us.zoom.xos.plist") == "us.zoom.xos", "bundle ID from plist name")
+check(LeftoverFinder.inferredBundleID(from: "group.com.foo.app", kind: "Group Containers") == "com.foo.app", "group. prefix stripped")
+check(LeftoverFinder.inferredBundleID(from: "UBF8T346G9.com.microsoft.Word", kind: "Group Containers") == "com.microsoft.Word", "team ID prefix stripped")
+check(LeftoverFinder.inferredBundleID(from: "Figma") == nil, "plain names are not bundle IDs")
+check(LeftoverFinder.inferredBundleID(from: "Google.Chrome.Thing") == nil, "capitalized first part rejected")
+check(LeftoverFinder.inferredBundleID(from: "com.foo") == nil, "two-part names rejected")
+
+try touch("Caches/us.zoom.xos/x", bytes: 300)
+try touch("Containers/us.zoom.xos.thumbnail/x")             // extension of the same app
+try touch("Preferences/us.zoom.xos.plist")
+try touch("Caches/com.apple.Safari/x")                       // Apple: never an orphan
+try touch("Caches/com.figma.agent/x")                        // same vendor as installed Figma: kept
+try touch("Caches/com.google.Keystone/x")                    // known to the system: kept
+let orphanGroups = LeftoverFinder.orphans(installedBundleIDs: ["com.figma.Desktop"], library: lib,
+                                          isKnownToSystem: { $0 == "com.google.Keystone" })
+check(orphanGroups.map(\.bundleID) == ["us.zoom.xos"], "only the uninstalled vendor's files are orphans (got \(orphanGroups.map(\.bundleID)))")
+check(orphanGroups.first?.items.count == 3, "orphan files grouped per app, extensions folded in (got \(orphanGroups.first?.items.count ?? 0))")
+try touch("HTTPStorages/pl.techland.dyinglight/x")          // Steam app without a bundle ID
+try touch("Application Support/com.berserk-games.tabletop-simulator/x")
+try touch("Group Containers/group.is.workflow.my.app/x")   // Shortcuts, part of macOS
+try touch("Preferences/org.cups.PrintingPrefs.plist")
+let namedOrphans = LeftoverFinder.orphans(installedBundleIDs: ["com.figma.Desktop"],
+                                          installedNames: ["Dying Light", "Tabletop Simulator", "A"], library: lib,
+                                          isKnownToSystem: { $0 == "com.google.Keystone" })
+check(namedOrphans.map(\.bundleID) == ["us.zoom.xos"],
+      "apps known only by name and macOS components are not orphans (got \(namedOrphans.map(\.bundleID)))")
+try FileManager.default.removeItem(at: lib)
+
+let namesRoot = try makeTempDir()
+try FileManager.default.createDirectory(at: namesRoot.appendingPathComponent("Steam/games/Dying Light.app/Contents"), withIntermediateDirectories: true)
+try FileManager.default.createDirectory(at: namesRoot.appendingPathComponent("Tabletop Simulator/Tabletop Simulator.app"), withIntermediateDirectories: true)
+try FileManager.default.createDirectory(at: namesRoot.appendingPathComponent("Affinity"), withIntermediateDirectories: true)  // only a .dmg inside
+let steamLib = try makeTempDir()
+try FileManager.default.createDirectory(at: steamLib.appendingPathComponent("Application Support/Steam/steamapps/common/Muse Dash"), withIntermediateDirectories: true)
+let names = AppInventory.installedNames(roots: [namesRoot], library: steamLib)
+check(names == ["Dying Light", "Tabletop Simulator", "Muse Dash"], "installed names are apps (even bundle-less) and Steam games, not plain folders (got \(names.sorted()))")
+try FileManager.default.removeItem(at: namesRoot)
+try FileManager.default.removeItem(at: steamLib)
+
+check(AppInventory.isRemovable(InstalledApp(url: URL(fileURLWithPath: "/Applications/Safari.app"), name: "Safari", bundleID: "com.apple.Safari"), ownBundleID: "x") == false, "Apple apps protected")
+check(AppInventory.isRemovable(InstalledApp(url: URL(fileURLWithPath: "/Applications/Dudu.app"), name: "두두", bundleID: "io.github.soqhomore.dudu"), ownBundleID: "io.github.soqhomore.dudu") == false, "Dudu can't remove itself")
+check(AppInventory.isRemovable(InstalledApp(url: URL(fileURLWithPath: "/Users/x/Applications/Steam/games/A.app"), name: "A", bundleID: "a.b.c"), ownBundleID: "x") == false, "Steam games left to Steam")
+check(AppInventory.isRemovable(figma, ownBundleID: "x"), "regular app removable")
+
+let appsDir = try makeTempDir()
+let fakeApp = appsDir.appendingPathComponent("Fake.app")
+try FileManager.default.createDirectory(at: fakeApp.appendingPathComponent("Contents/Frameworks/Inner.app/Contents"), withIntermediateDirectories: true)
+try (["CFBundleIdentifier": "com.test.fake", "CFBundleName": "Fake"] as NSDictionary).write(to: fakeApp.appendingPathComponent("Contents/Info.plist"))
+try (["CFBundleIdentifier": "com.test.inner"] as NSDictionary).write(to: fakeApp.appendingPathComponent("Contents/Frameworks/Inner.app/Contents/Info.plist"))
+let scannedApps = AppInventory.scan(roots: [appsDir])
+check(scannedApps.map(\.bundleID) == ["com.test.fake"], "app scan reads Info.plist and skips apps nested inside apps")
+try FileManager.default.removeItem(at: appsDir)
+
+// Undo: restore moves items back and refuses to overwrite.
+let undoDir = try makeTempDir()
+let original = undoDir.appendingPathComponent("a/shot.png")
+let fakeTrash = undoDir.appendingPathComponent("trash/shot.png")
+try write(5, to: fakeTrash)
+check(FileOps.restore([TrashRecord(original: original, trashed: fakeTrash)]).isEmpty, "restore succeeds")
+check(FileManager.default.fileExists(atPath: original.path), "restored to original path, recreating its folder")
+try write(5, to: fakeTrash)
+check(FileOps.restore([TrashRecord(original: original, trashed: fakeTrash)]) == ["shot.png"], "restore never overwrites an existing file")
+let realTrashed = undoDir.appendingPathComponent("real-\(UUID()).txt")
+try write(3, to: realTrashed)
+let trashOutcome = FileOps.trash([realTrashed])
+check(trashOutcome.records.count == 1 && !FileManager.default.fileExists(atPath: realTrashed.path), "trash records where items went")
+check(FileOps.restore(trashOutcome.records).isEmpty && FileManager.default.fileExists(atPath: realTrashed.path), "real Trash round trip restores the file")
+try FileManager.default.removeItem(at: undoDir)
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

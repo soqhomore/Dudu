@@ -10,6 +10,7 @@ struct InstallersView: View {
     @State private var isLoading = false
     @State private var errorText: String?
     @State private var confirming = false
+    @EnvironmentObject private var trash: TrashCoordinator
     @State private var sortOrder = [KeyPathComparator(\InstallerFile.size, order: .reverse)]
 
     private var selectedFiles: [InstallerFile] { files.filter { selection.contains($0.id) } }
@@ -42,14 +43,16 @@ struct InstallersView: View {
         .toolbar {
             Button("새로 고침", systemImage: "arrow.clockwise", action: load).disabled(isLoading)
             Button("휴지통으로", systemImage: "trash") { confirming = true }
+                .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(selection.isEmpty)
         }
         .confirmationDialog("\(selection.count)개 파일을 휴지통으로 옮길까요?", isPresented: $confirming) {
             Button("휴지통으로 옮기기", role: .destructive, action: trashSelected)
         } message: {
-            Text("\(selectedBytes.formattedBytes)가 확보돼요. 휴지통에서 되살릴 수 있어요.")
+            Text("\(selectedBytes.formattedBytes)가 확보돼요. 바로 되돌릴 수 있어요.")
         }
         .task { load() }
+        .onReceive(NotificationCenter.default.publisher(for: .duduFilesRestored)) { _ in load() }
     }
 
     private var table: some View {
@@ -69,6 +72,7 @@ struct InstallersView: View {
             .width(80)
         }
         .onChange(of: sortOrder) { _, order in files.sort(using: order) }
+        .quickLookOnSpace(selectedFiles.map(\.url))
         .contextMenu(forSelectionType: InstallerFile.ID.self) { ids in
             Button("Finder에서 보기") { NSWorkspace.shared.activateFileViewerSelecting(Array(ids)) }
         }
@@ -93,18 +97,12 @@ struct InstallersView: View {
     }
 
     private func trashSelected() {
-        var failed: [String] = []
-        for file in selectedFiles {
-            do {
-                try FileManager.default.trashItem(at: file.url, resultingItemURL: nil)
-            } catch {
-                failed.append(file.name)
-            }
+        let urls = selectedFiles.map(\.url)
+        let bytes = selectedBytes
+        Task {
+            await trash.trash(urls, bytes: bytes)
+            load()
+            onFinish()
         }
-        if !failed.isEmpty {
-            errorText = "옮기지 못한 파일: \(failed.joined(separator: ", "))"
-        }
-        load()
-        onFinish()
     }
 }

@@ -2,6 +2,10 @@ import SwiftUI
 
 @main
 struct DuduApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var router = AppRouter()
+    @StateObject private var trash = TrashCoordinator()
+
     init() {
         // Launched as a bare binary (not via Finder) the app would otherwise stay a background process.
         NSApplication.shared.setActivationPolicy(.regular)
@@ -11,8 +15,12 @@ struct DuduApp: App {
         WindowGroup("두두") {
             ContentView()
                 .frame(minWidth: 760, minHeight: 480)
+                .environmentObject(router)
+                .environmentObject(trash)
+                .onAppear { appDelegate.router = router }
         }
         .windowResizability(.contentMinSize)
+        .commands { TrashUndoCommands(trash: trash) }
     }
 }
 
@@ -24,10 +32,11 @@ enum Pane: String, CaseIterable, Identifiable {
     case designCaches = "디자인 툴 캐시"
     case screenshots = "스크린샷"
     case archives = "압축 파일"
+    case apps = "앱 삭제"
 
     var id: Self { self }
 
-    static let sidebarOrder: [Pane] = [.overview, .clean, .designCaches, .screenshots, .archives, .installers, .folders]
+    static let sidebarOrder: [Pane] = [.overview, .clean, .apps, .designCaches, .screenshots, .archives, .installers, .folders]
 
     var symbol: String {
         switch self {
@@ -38,13 +47,17 @@ enum Pane: String, CaseIterable, Identifiable {
         case .designCaches: "paintpalette"
         case .screenshots: "camera.viewfinder"
         case .archives: "doc.zipper"
+        case .apps: "xmark.app"
         }
     }
 }
 
 struct ContentView: View {
+    @EnvironmentObject private var router: AppRouter
+    @EnvironmentObject private var trash: TrashCoordinator
     @State private var selection: Pane? = .overview
     @State private var usage = VolumeUsage.current()
+    @State private var isDropTargeted = false
 
     var body: some View {
         NavigationSplitView {
@@ -62,7 +75,34 @@ struct ContentView: View {
             case .designCaches: DesignCacheView(onFinish: refreshUsage)
             case .screenshots: ScreenshotsView(onFinish: refreshUsage)
             case .archives: ArchivesView(onFinish: refreshUsage)
+            case .apps: AppsView(onFinish: refreshUsage)
             }
+        }
+        .overlay(alignment: .bottom) { UndoBanner() }
+        .animation(.snappy, value: trash.lastBatch?.id)
+        .animation(.snappy, value: trash.message)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard urls.contains(where: { $0.pathExtension == "app" }) else { return false }
+            router.handleDropped(urls)
+            return true
+        } isTargeted: { isDropTargeted = $0 }
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [8]))
+                    .padding(6)
+                    .overlay { Label("여기에 놓으면 앱 삭제를 시작해요", systemImage: "xmark.app").font(.title3).padding().background(.regularMaterial, in: Capsule()) }
+                    .allowsHitTesting(false)
+            }
+        }
+        .onChange(of: router.openAppsPane) { _, open in
+            if open { selection = .apps; router.openAppsPane = false }
+        }
+        .onChange(of: trash.lastBatch?.id) { _, _ in refreshUsage() }
+        .alert("이 앱은 지울 수 없어요", isPresented: Binding(get: { router.dropError != nil }, set: { if !$0 { router.dropError = nil } })) {
+            Button("확인") { router.dropError = nil }
+        } message: {
+            Text(router.dropError ?? "")
         }
     }
 

@@ -8,7 +8,7 @@ struct ScreenshotsView: View {
     @State private var selection = Set<ScreenshotFile.ID>()
     @State private var isLoading = false
     @State private var confirming = false
-    @State private var errorText: String?
+    @EnvironmentObject private var trash: TrashCoordinator
     @AppStorage("extraScreenshotFolders") private var storedFolders = ""
 
     private var extraFolders: [URL] { ScreenshotScanner.decodeFolders(storedFolders) }
@@ -48,19 +48,17 @@ struct ScreenshotsView: View {
             }
             foldersMenu
             Button("새로 고침", systemImage: "arrow.clockwise", action: load).disabled(isLoading)
-            Button("휴지통으로", systemImage: "trash") { confirming = true }.disabled(selection.isEmpty)
+            Button("휴지통으로", systemImage: "trash") { confirming = true }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(selection.isEmpty)
         }
         .confirmationDialog("\(selection.count)개를 휴지통으로 옮길까요?", isPresented: $confirming) {
             Button("휴지통으로 옮기기", role: .destructive, action: trashSelected)
         } message: {
-            Text("\(selectedBytes.formattedBytes)가 확보돼요. 휴지통에서 되살릴 수 있어요.")
-        }
-        .alert("일부 파일을 옮기지 못했어요", isPresented: .constant(errorText != nil)) {
-            Button("확인") { errorText = nil }
-        } message: {
-            Text(errorText ?? "")
+            Text("\(selectedBytes.formattedBytes)가 확보돼요. 바로 되돌릴 수 있어요.")
         }
         .task { load() }
+        .onReceive(NotificationCenter.default.publisher(for: .duduFilesRestored)) { _ in load() }
     }
 
     private var foldersMenu: some View {
@@ -134,6 +132,7 @@ struct ScreenshotsView: View {
         } primaryAction: { ids in
             ids.forEach { NSWorkspace.shared.open($0) }
         }
+        .quickLookOnSpace(selectedFiles.map(\.url))
     }
 
     private func row(_ file: ScreenshotFile) -> some View {
@@ -176,10 +175,13 @@ struct ScreenshotsView: View {
     }
 
     private func trashSelected() {
-        let failed = FileOps.trash(selectedFiles.map(\.url))
-        if !failed.isEmpty { errorText = failed.joined(separator: ", ") }
-        selection.removeAll()
-        load()
-        onFinish()
+        let urls = selectedFiles.map(\.url)
+        let bytes = selectedBytes
+        Task {
+            await trash.trash(urls, bytes: bytes)
+            selection.removeAll()
+            load()
+            onFinish()
+        }
     }
 }
