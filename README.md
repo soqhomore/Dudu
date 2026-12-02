@@ -30,6 +30,9 @@ brew install mole   # MOLE_VERSION에 적힌 버전이 필요합니다
 ./build.sh --install  # /Applications에 설치
 ```
 
+앱 아이콘 원본(`Resources/AppIcon/Mole-AppIcon2.png`)을 바꿨다면 `scripts/make-icon.py`로
+`Resources/AppIcon.icns`를 다시 만드세요 (Pillow 필요). macOS 아이콘 비율에 자동으로 맞춰집니다.
+
 `build.sh`는 SwiftPM 대신 `swiftc`를 직접 씁니다. 일부 Command Line Tools 설치본에서 SwiftPM과
 Foundation 모듈이 깨지는 문제를 피하기 위해서입니다.
 
