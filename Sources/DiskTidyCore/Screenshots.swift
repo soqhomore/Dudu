@@ -18,15 +18,24 @@ public enum ScreenshotScanner {
 
     /// Where macOS currently saves screenshots (System Settings or `defaults` override), else the Desktop.
     public static func saveLocation() -> URL {
-        let desktop = FileOps.home.appendingPathComponent("Desktop")
-        guard let raw = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"), !raw.isEmpty else {
-            return desktop
-        }
+        screencaptureFolder(forKey: "location") ?? FileOps.home.appendingPathComponent("Desktop")
+    }
+
+    /// The save location used before the last change, which macOS remembers as `location-last`.
+    public static func previousSaveLocation() -> URL? {
+        screencaptureFolder(forKey: "location-last")
+    }
+
+    private static func screencaptureFolder(forKey key: String) -> URL? {
+        guard let raw = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: key), !raw.isEmpty else { return nil }
         return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath)
     }
 
-    public static func defaultRoots() -> [URL] {
-        [saveLocation()] + ["Desktop", "Downloads", "Documents", "Pictures"].map { FileOps.home.appendingPathComponent($0) }
+    /// Current and previous save locations, the usual user folders, then any folders the user added.
+    public static func defaultRoots(extra: [URL] = []) -> [URL] {
+        [saveLocation()] + [previousSaveLocation()].compactMap { $0 }
+            + ["Desktop", "Downloads", "Documents", "Pictures"].map { FileOps.home.appendingPathComponent($0) }
+            + extra
     }
 
     /// True for files macOS tagged as screen captures, or that still carry a screenshot-style name.
@@ -37,6 +46,15 @@ public enum ScreenshotScanner {
         // Korean names on disk are often decomposed (NFD); compare in composed form.
         let name = url.lastPathComponent.precomposedStringWithCanonicalMapping
         return namePrefixes.contains { name.hasPrefix($0) }
+    }
+
+    /// Saves arbitrary folder lists in a single defaults string, one path per line.
+    public static func encodeFolders(_ urls: [URL]) -> String {
+        urls.map(\.path).joined(separator: "\n")
+    }
+
+    public static func decodeFolders(_ stored: String) -> [URL] {
+        stored.split(separator: "\n").map { URL(fileURLWithPath: String($0)) }
     }
 
     public static func scan(roots: [URL] = defaultRoots()) -> [ScreenshotFile] {

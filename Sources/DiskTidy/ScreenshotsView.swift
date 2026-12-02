@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct ScreenshotsView: View {
@@ -8,6 +9,9 @@ struct ScreenshotsView: View {
     @State private var isLoading = false
     @State private var confirming = false
     @State private var errorText: String?
+    @AppStorage("extraScreenshotFolders") private var storedFolders = ""
+
+    private var extraFolders: [URL] { ScreenshotScanner.decodeFolders(storedFolders) }
 
     private static let monthFormat = Date.FormatStyle().year().month(.wide)
 
@@ -33,7 +37,7 @@ struct ScreenshotsView: View {
             }
         }
         .navigationTitle("스크린샷")
-        .navigationSubtitle("저장 위치: \(ScreenshotScanner.saveLocation().path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))")
+        .navigationSubtitle("저장 위치: \(displayPath(ScreenshotScanner.saveLocation()))")
         .toolbar {
             Menu("선택", systemImage: "checklist") {
                 Button("30일 지난 것") { selectOlder(than: 30) }
@@ -42,6 +46,7 @@ struct ScreenshotsView: View {
                 Divider()
                 Button("선택 해제") { selection.removeAll() }
             }
+            foldersMenu
             Button("새로 고침", systemImage: "arrow.clockwise", action: load).disabled(isLoading)
             Button("휴지통으로", systemImage: "trash") { confirming = true }.disabled(selection.isEmpty)
         }
@@ -56,6 +61,46 @@ struct ScreenshotsView: View {
             Text(errorText ?? "")
         }
         .task { load() }
+    }
+
+    private var foldersMenu: some View {
+        Menu("찾는 폴더", systemImage: "folder.badge.plus") {
+            Button("폴더 추가…", action: addFolder)
+            Section("기본으로 찾는 곳") {
+                ForEach(ScreenshotScanner.defaultRoots(), id: \.self) { folder in
+                    Text(displayPath(folder))
+                }
+            }
+            if !extraFolders.isEmpty {
+                Section("직접 추가한 폴더 (누르면 빼기)") {
+                    ForEach(extraFolders, id: \.self) { folder in
+                        Button(displayPath(folder)) { removeFolder(folder) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func addFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "추가"
+        panel.message = "외부 캡처 앱이나 외장 드라이브처럼 스크린샷이 있는 폴더를 골라 주세요."
+        guard panel.runModal() == .OK else { return }
+        let merged = extraFolders + panel.urls.filter { !extraFolders.contains($0) }
+        storedFolders = ScreenshotScanner.encodeFolders(merged)
+        load()
+    }
+
+    private func removeFolder(_ folder: URL) {
+        storedFolders = ScreenshotScanner.encodeFolders(extraFolders.filter { $0 != folder })
+        load()
+    }
+
+    private func displayPath(_ url: URL) -> String {
+        url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
     }
 
     private var summary: some View {
@@ -96,7 +141,7 @@ struct ScreenshotsView: View {
             Thumbnail(url: file.url)
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.name).lineLimit(1).truncationMode(.middle)
-                Text(file.url.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                Text(displayPath(file.url.deletingLastPathComponent()))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
             }
             Spacer()
@@ -119,8 +164,9 @@ struct ScreenshotsView: View {
 
     private func load() {
         isLoading = true
+        let roots = ScreenshotScanner.defaultRoots(extra: extraFolders)
         Task.detached {
-            let found = ScreenshotScanner.scan()
+            let found = ScreenshotScanner.scan(roots: roots)
             await MainActor.run {
                 files = found
                 selection = selection.filter { id in found.contains { $0.id == id } }

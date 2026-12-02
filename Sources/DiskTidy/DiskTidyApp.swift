@@ -27,8 +27,7 @@ enum Pane: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    static let basics: [Pane] = [.overview, .clean, .folders, .installers]
-    static let forDesigners: [Pane] = [.designCaches, .screenshots, .archives]
+    static let sidebarOrder: [Pane] = [.overview, .clean, .designCaches, .screenshots, .archives, .installers, .folders]
 
     var symbol: String {
         switch self {
@@ -49,13 +48,8 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selection) {
-                Section("기본") {
-                    ForEach(Pane.basics) { pane in Label(pane.rawValue, systemImage: pane.symbol) }
-                }
-                Section("디자이너용") {
-                    ForEach(Pane.forDesigners) { pane in Label(pane.rawValue, systemImage: pane.symbol) }
-                }
+            List(Pane.sidebarOrder, selection: $selection) { pane in
+                Label(pane.rawValue, systemImage: pane.symbol)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180)
             .safeAreaInset(edge: .bottom) { sidebarFooter }

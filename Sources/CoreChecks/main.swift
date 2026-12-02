@@ -118,6 +118,15 @@ check(foundShots == ["스크린샷 2026-11-19 오후 3.16.47.png", "Screen Recor
 check(ScreenshotScanner.scan(roots: [shots]).first { $0.name.hasSuffix(".mov") }?.isVideo == true, "recordings flagged as video")
 try FileManager.default.removeItem(at: shots)
 
+let extraFolders = [URL(fileURLWithPath: "/Volumes/외장/캡처"), URL(fileURLWithPath: "/Users/x/CleanShot Media")]
+check(ScreenshotScanner.decodeFolders(ScreenshotScanner.encodeFolders(extraFolders)) == extraFolders, "added folders survive save and load")
+check(ScreenshotScanner.decodeFolders("").isEmpty, "no saved folders decodes to empty")
+check(ScreenshotScanner.defaultRoots(extra: extraFolders).suffix(2) == extraFolders, "added folders are scanned")
+check(ScreenshotScanner.defaultRoots().first == ScreenshotScanner.saveLocation(), "current save location scanned first")
+if let previous = ScreenshotScanner.previousSaveLocation() {
+    check(ScreenshotScanner.defaultRoots().contains(previous), "previous save location scanned")
+}
+
 // Archives: real zips made by ditto (adds __MACOSX) and zip.
 let work = try makeTempDir()
 try write(1000, to: work.appendingPathComponent("과제/표지.png"))
