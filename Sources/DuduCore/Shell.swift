@@ -6,7 +6,7 @@ public enum ShellError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notFound:
-            return "앱에 포함된 정리 도구(Mole)를 찾을 수 없어요. DiskTidy를 다시 받아 설치해 주세요."
+            return "앱에 포함된 정리 도구(Mole)를 찾을 수 없어요. 두두를 다시 받아 설치해 주세요."
         }
     }
 }

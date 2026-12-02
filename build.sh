@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Builds DiskTidy.app with swiftc directly. SwiftPM is broken on this CommandLineTools
+# Builds Dudu.app with swiftc directly. SwiftPM is broken on this CommandLineTools
 # install, and the overlay hides a duplicate SwiftBridging modulemap that breaks Foundation.
 set -euo pipefail
 cd "${0:A:h}"
 
-APP=build/DiskTidy.app
+APP=build/Dudu.app
 OVERLAY=toolchain-fix/overlay.yaml
 mkdir -p toolchain-fix
 : > toolchain-fix/empty.modulemap
@@ -16,7 +16,7 @@ JSON
 FLAGS=(-O -target arm64-apple-macosx14.0 -vfsoverlay "$OVERLAY" -Xcc -ivfsoverlay -Xcc "$OVERLAY")
 
 mkdir -p build
-swiftc "${FLAGS[@]}" -module-name CoreChecks Sources/DiskTidyCore/*.swift Sources/CoreChecks/main.swift -o build/corechecks
+swiftc "${FLAGS[@]}" -module-name CoreChecks Sources/DuduCore/*.swift Sources/CoreChecks/main.swift -o build/corechecks
 ./build/corechecks | tail -1
 
 # Vendor the pinned Mole release from Homebrew (GPL-3.0; source: github.com/tw93/Mole).
@@ -40,37 +40,44 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R vendor/mole "$APP/Contents/Resources/mole"
 rm -f "$APP/Contents/Resources/mole/.version"
 cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
-cp Resources/Credits.html "$APP/Contents/Resources/"
-swiftc "${FLAGS[@]}" -parse-as-library -module-name DiskTidy \
-  Sources/DiskTidyCore/*.swift Sources/DiskTidy/*.swift -o "$APP/Contents/MacOS/DiskTidy"
+cp Resources/Credits.html Resources/AppIcon.icns "$APP/Contents/Resources/"
+swiftc "${FLAGS[@]}" -parse-as-library -module-name Dudu \
+  Sources/DuduCore/*.swift Sources/Dudu/*.swift -o "$APP/Contents/MacOS/Dudu"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>DiskTidy</string>
-  <key>CFBundleDisplayName</key><string>DiskTidy</string>
-  <key>CFBundleIdentifier</key><string>local.sqmr.disktidy</string>
-  <key>CFBundleExecutable</key><string>DiskTidy</string>
+  <key>CFBundleName</key><string>Dudu</string>
+  <key>CFBundleDisplayName</key><string>Dudu</string>
+  <key>CFBundleIdentifier</key><string>io.github.soqhomore.dudu</string>
+  <key>CFBundleExecutable</key><string>Dudu</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.1</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>1.2</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>CFBundleDevelopmentRegion</key><string>ko</string>
+  <key>LSHasLocalizedDisplayName</key><true/>
   <key>NSHumanReadableCopyright</key><string>Copyright © 2026 soqhomore. GPL-3.0 라이선스.</string>
 </dict></plist>
 PLIST
+# Korean systems show the app as 두두 in Finder, the Dock and the menu bar; others see Dudu.
+for lang in ko en; do mkdir -p "$APP/Contents/Resources/$lang.lproj"; done
+printf 'CFBundleName = "두두";\nCFBundleDisplayName = "두두";\n' > "$APP/Contents/Resources/ko.lproj/InfoPlist.strings"
+printf 'CFBundleName = "Dudu";\nCFBundleDisplayName = "Dudu";\n' > "$APP/Contents/Resources/en.lproj/InfoPlist.strings"
+
 codesign --force --deep --sign - "$APP"
 echo "built $APP"
 
 if [[ "${1:-}" == "--install" ]]; then
-  rm -rf /Applications/DiskTidy.app
+  rm -rf /Applications/Dudu.app /Applications/DiskTidy.app  # DiskTidy is this app's name before 1.2
   cp -R "$APP" /Applications/
-  echo "installed /Applications/DiskTidy.app"
+  echo "installed /Applications/Dudu.app"
 fi
 
 # Zip for sharing; ditto keeps the bundle's symlinks and signature intact.
-rm -f build/DiskTidy.zip
-ditto -c -k --keepParent "$APP" build/DiskTidy.zip
-echo "packaged build/DiskTidy.zip"
+rm -f build/Dudu.zip
+ditto -c -k --keepParent "$APP" build/Dudu.zip
+echo "packaged build/Dudu.zip"

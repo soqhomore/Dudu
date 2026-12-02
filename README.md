@@ -1,4 +1,4 @@
-# DiskTidy
+# 두두 (Dudu)
 
 터미널 없이 맥 저장 공간을 정리하는 작은 SwiftUI 앱입니다.
 
@@ -14,9 +14,9 @@
 
 ## 설치 (친구용)
 
-1. `DiskTidy.zip`을 받아 압축을 풀고 `DiskTidy.app`을 응용 프로그램 폴더로 옮깁니다.
+1. `Dudu.zip`을 받아 압축을 풀고 `Dudu.app`을 응용 프로그램 폴더로 옮깁니다. (예전 이름인 `DiskTidy.app`이 있으면 지워도 됩니다.)
 2. 처음 한 번은 **우클릭 → 열기 → 열기**로 실행합니다. (Apple 공증을 받지 않은 앱이라 그냥 더블클릭하면 막힙니다.)
-3. "손상되었다"고 나오면 터미널에서 `xattr -dr com.apple.quarantine /Applications/DiskTidy.app` 후 다시 엽니다.
+3. "손상되었다"고 나오면 터미널에서 `xattr -dr com.apple.quarantine /Applications/Dudu.app` 후 다시 엽니다.
 
 요구 사항: macOS 14 이상, Apple Silicon 맥.
 
@@ -26,7 +26,7 @@ Xcode 없이 Command Line Tools만으로 빌드합니다.
 
 ```sh
 brew install mole   # MOLE_VERSION에 적힌 버전이 필요합니다
-./build.sh            # build/DiskTidy.app 생성 (파서 점검 포함)
+./build.sh            # build/Dudu.app 생성 (파서 점검 포함)
 ./build.sh --install  # /Applications에 설치
 ```
 

@@ -44,7 +44,7 @@ notice line
 let entries = try AnalyzeParser.parse(json)
 check(entries.map(\.name) == ["b", "a"], "analyze entries sorted by size, leading notice skipped")
 
-let temp = FileManager.default.temporaryDirectory.appendingPathComponent("disktidy-check-\(UUID())")
+let temp = FileManager.default.temporaryDirectory.appendingPathComponent("dudu-check-\(UUID())")
 try FileManager.default.createDirectory(at: temp.appendingPathComponent("sub"), withIntermediateDirectories: true)
 try Data(count: 2048).write(to: temp.appendingPathComponent("sub/App.DMG"))
 try Data(count: 10).write(to: temp.appendingPathComponent("notes.txt"))
@@ -62,7 +62,7 @@ do {
 // MARK: v1.1 — design caches, screenshots, archives
 
 func makeTempDir() throws -> URL {
-    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("disktidy-\(UUID())")
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("dudu-\(UUID())")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     return dir
 }

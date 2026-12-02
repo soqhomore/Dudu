@@ -1,7 +1,7 @@
 # Third-Party Notices
 
-DiskTidy includes the following third-party software inside the app bundle
-(`DiskTidy.app/Contents/Resources/mole`).
+Dudu (두두) includes the following third-party software inside the app bundle
+(`Dudu.app/Contents/Resources/mole`).
 
 ## Mole 1.73.0
 
@@ -13,6 +13,6 @@ DiskTidy includes the following third-party software inside the app bundle
 The bundled copy is the unmodified Homebrew build of that release. Most of Mole
 is bash scripts, which are their own source. The two compiled helpers
 (`bin/analyze-go`, `bin/status-go`) are built from the Go sources in the
-tagged release above. On request, the maintainer of DiskTidy will also provide
+tagged release above. On request, the maintainer of Dudu will also provide
 that exact source archive directly, for at least three years from the date of
-each DiskTidy release.
+each Dudu release.

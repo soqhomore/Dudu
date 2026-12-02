@@ -1,14 +1,14 @@
 import SwiftUI
 
 @main
-struct DiskTidyApp: App {
+struct DuduApp: App {
     init() {
         // Launched as a bare binary (not via Finder) the app would otherwise stay a background process.
         NSApplication.shared.setActivationPolicy(.regular)
     }
 
     var body: some Scene {
-        WindowGroup("DiskTidy") {
+        WindowGroup("두두") {
             ContentView()
                 .frame(minWidth: 760, minHeight: 480)
         }
@@ -89,7 +89,7 @@ struct MoleMissingView: View {
         ContentUnavailableView {
             Label("정리 도구를 찾을 수 없어요", systemImage: "exclamationmark.triangle")
         } description: {
-            Text("앱 파일이 손상되었을 수 있어요. DiskTidy를 다시 받아 설치해 주세요.")
+            Text("앱 파일이 손상되었을 수 있어요. 두두를 다시 받아 설치해 주세요.")
         }
     }
 }
