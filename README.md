@@ -1,0 +1,40 @@
+# DiskTidy
+
+터미널 없이 맥 저장 공간을 정리하는 작은 SwiftUI 앱입니다.
+
+- **개요**: 디스크 사용량 한눈에 보기
+- **캐시 정리**: 다시 생기는 캐시·로그를 미리 보고 정리 (실제 정리는 확인 후에만)
+- **큰 폴더**: 어떤 폴더가 큰지 탐색하고 Finder에서 열기
+- **설치 파일**: Downloads의 .dmg/.pkg/.exe/.iso를 골라 휴지통으로 이동
+
+정리 엔진으로 [Mole](https://github.com/tw93/Mole)을 앱 안에 포함하고 있어서 따로 설치할 것이 없습니다.
+
+## 설치 (친구용)
+
+1. `DiskTidy.zip`을 받아 압축을 풀고 `DiskTidy.app`을 응용 프로그램 폴더로 옮깁니다.
+2. 처음 한 번은 **우클릭 → 열기 → 열기**로 실행합니다. (Apple 공증을 받지 않은 앱이라 그냥 더블클릭하면 막힙니다.)
+3. "손상되었다"고 나오면 터미널에서 `xattr -dr com.apple.quarantine /Applications/DiskTidy.app` 후 다시 엽니다.
+
+요구 사항: macOS 14 이상, Apple Silicon 맥.
+
+## 빌드
+
+Xcode 없이 Command Line Tools만으로 빌드합니다.
+
+```sh
+brew install mole   # MOLE_VERSION에 적힌 버전이 필요합니다
+./build.sh            # build/DiskTidy.app 생성 (파서 점검 포함)
+./build.sh --install  # /Applications에 설치
+```
+
+`build.sh`는 SwiftPM 대신 `swiftc`를 직접 씁니다. 일부 Command Line Tools 설치본에서 SwiftPM과
+Foundation 모듈이 깨지는 문제를 피하기 위해서입니다.
+
+Mole 버전을 올릴 때는 `MOLE_VERSION`을 바꾸고 `./build.sh`가 파서 점검을 통과하는지, 앱의
+미리 보기 화면이 제대로 나오는지 확인하세요. 앱은 Mole의 텍스트 출력을 읽기 때문에 출력 형식이 바뀌면
+깨질 수 있습니다.
+
+## 라이선스
+
+GNU General Public License v3.0. 전문은 [LICENSE](LICENSE), 포함된 서드파티 소프트웨어는
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 보세요.
