@@ -31,8 +31,8 @@ struct ArchivesView: View {
             if isLoading && matches.isEmpty {
                 ProgressView("압축 파일을 원본과 비교하는 중…").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if matches.isEmpty {
-                ContentUnavailableView("원본이 남아 있는 압축 파일이 없어요", systemImage: "checkmark.circle",
-                                       description: Text("Desktop, Downloads, Documents를 확인했어요."))
+                MoleEmptyState(title: "원본이 남아 있는 압축 파일이 없어요",
+                               message: "Desktop, Downloads, Documents를 확인했어요.")
             } else {
                 table
             }

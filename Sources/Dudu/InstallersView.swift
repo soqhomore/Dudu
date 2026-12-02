@@ -32,7 +32,7 @@ struct InstallersView: View {
             } else if isLoading {
                 ProgressView("찾는 중…").frame(maxHeight: .infinity)
             } else if files.isEmpty {
-                ContentUnavailableView("설치 파일이 없어요", systemImage: "checkmark.circle")
+                MoleEmptyState(title: "설치 파일이 없어요", message: "Downloads가 깔끔해요.")
             } else {
                 table
             }

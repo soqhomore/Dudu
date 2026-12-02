@@ -41,6 +41,10 @@ cp -R vendor/mole "$APP/Contents/Resources/mole"
 rm -f "$APP/Contents/Resources/mole/.version"
 cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 cp Resources/Credits.html Resources/AppIcon.icns "$APP/Contents/Resources/"
+# One-color mole mark used inside the UI (template image: 18pt @1x/@2x, plus a large master).
+cp Resources/AppIcon/Mole-MenuBar-18.png "$APP/Contents/Resources/MoleGlyph.png"
+cp Resources/AppIcon/Mole-MenuBar-36.png "$APP/Contents/Resources/MoleGlyph@2x.png"
+cp Resources/AppIcon/Mole-MenuBar-512.png "$APP/Contents/Resources/MoleGlyphLarge.png"
 swiftc "${FLAGS[@]}" -parse-as-library -module-name Dudu \
   Sources/DuduCore/*.swift Sources/Dudu/*.swift -o "$APP/Contents/MacOS/Dudu"
 

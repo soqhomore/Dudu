@@ -19,11 +19,7 @@ struct CleanView: View {
             } else if isRunning {
                 ProgressView(statusText)
             } else {
-                ContentUnavailableView {
-                    Label("정리할 항목을 확인해 보세요", systemImage: "sparkles")
-                } description: {
-                    Text("미리 보기는 아무것도 지우지 않아요.")
-                } actions: {
+                MoleEmptyState(title: "정리할 항목을 확인해 보세요", message: "미리 보기는 아무것도 지우지 않아요.") {
                     Button("미리 보기", action: preview).buttonStyle(.borderedProminent)
                 }
             }

@@ -70,9 +70,12 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 4) {
             if let usage {
                 ProgressView(value: usage.usedFraction)
-                Text("\(usage.available.formattedBytes) 사용 가능")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    MoleGlyph(size: 18)
+                    Text("\(usage.available.formattedBytes) 사용 가능")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
         .padding(12)

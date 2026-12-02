@@ -31,7 +31,7 @@ struct ScreenshotsView: View {
             if isLoading && files.isEmpty {
                 ProgressView("스크린샷을 찾는 중…").frame(maxHeight: .infinity)
             } else if files.isEmpty {
-                ContentUnavailableView("스크린샷이 없어요", systemImage: "checkmark.circle")
+                MoleEmptyState(title: "스크린샷이 없어요", message: "찾는 폴더를 확인했어요. 깔끔하네요!")
             } else {
                 list
             }
