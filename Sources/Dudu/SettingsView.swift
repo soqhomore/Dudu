@@ -42,7 +42,7 @@ struct SettingsView: View {
                 Toggle(isOn: $nudges) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("쌓이는 것 알림")
-                        Text("디자인 툴 캐시 2GB, 30일 지난 스크린샷 50개, 설치 파일 1GB를 넘거나 남은 공간이 10% 아래면 알려줘요. 같은 알림은 일주일에 한 번만.")
+                        Text("앱 캐시 2GB, 30일 지난 스크린샷 50개, 설치 파일 1GB를 넘거나 남은 공간이 10% 아래면 알려줘요. 같은 알림은 일주일에 한 번만.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

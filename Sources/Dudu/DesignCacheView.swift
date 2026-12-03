@@ -20,10 +20,10 @@ struct DesignCacheView: View {
             Section {
                 ForEach(targets) { target in row(target) }
             } header: {
-                Text("디자인 앱이 만든 캐시")
+                Text("앱별 캐시")
             } footer: {
                 Text("캐시는 앱을 다시 열면 새로 만들어져요. 휴지통을 거치지 않고 바로 지워서 공간이 곧바로 생겨요. "
-                     + "지원하는 툴 \(DesignCaches.rules.count)개 중 이 맥에 캐시가 있는 것만 보여요.")
+                     + "지원하는 앱 \(DesignCaches.rules.count)개 중 이 맥에 캐시가 있는 것만 보여요. 더 많은 캐시는 세부 정리에서 볼 수 있어요.")
                     .foregroundStyle(.secondary)
             }
             if let message {
@@ -35,10 +35,9 @@ struct DesignCacheView: View {
             if isLoading && targets.isEmpty {
                 ProgressView("크기를 재는 중…")
             } else if !isLoading && targets.isEmpty {
-                MoleEmptyState(title: "디자인 툴 캐시가 없어요", message: "지원하는 툴을 쓰면 여기에 나타나요")
+                MoleEmptyState(title: "정리할 앱 캐시가 없어요", message: "지원하는 앱을 쓰면 여기에 나타나요")
             }
         }
-        .navigationTitle("디자인 툴 캐시")
         .toolbar {
             Button("새로 고침", systemImage: "arrow.clockwise", action: load).disabled(isLoading)
             Button("정리하기", systemImage: "trash") { confirming = true }

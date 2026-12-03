@@ -24,7 +24,6 @@ struct CleanView: View {
                 }
             }
         }
-        .navigationTitle("캐시 정리")
         .toolbar {
             if isRunning { ProgressView().controlSize(.small) }
             Button("미리 보기", systemImage: "eye", action: preview)

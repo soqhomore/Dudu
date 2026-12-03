@@ -36,7 +36,6 @@ enum Pane: String, CaseIterable, Identifiable {
     case clean = "캐시 정리"
     case folders = "큰 폴더"
     case installers = "설치 파일"
-    case designCaches = "디자인 툴 캐시"
     case screenshots = "스크린샷"
     case archives = "압축 파일"
     case apps = "앱 삭제"
@@ -46,14 +45,14 @@ enum Pane: String, CaseIterable, Identifiable {
     /// The pane named in a `dudu://pane/<name>` link from a helper notification.
     init?(link: String) {
         let byLink: [String: Pane] = [
-            "overview": .overview, "clean": .clean, "apps": .apps, "designCaches": .designCaches,
+            "overview": .overview, "clean": .clean, "apps": .apps, "designCaches": .clean,
             "screenshots": .screenshots, "archives": .archives, "installers": .installers, "folders": .folders,
         ]
         guard let pane = byLink[link] else { return nil }
         self = pane
     }
 
-    static let sidebarOrder: [Pane] = [.overview, .clean, .apps, .designCaches, .screenshots, .archives, .installers, .folders]
+    static let sidebarOrder: [Pane] = [.overview, .clean, .apps, .screenshots, .archives, .installers, .folders]
 
     var symbol: String {
         switch self {
@@ -61,7 +60,6 @@ enum Pane: String, CaseIterable, Identifiable {
         case .clean: "sparkles"
         case .folders: "folder"
         case .installers: "shippingbox"
-        case .designCaches: "paintpalette"
         case .screenshots: "camera.viewfinder"
         case .archives: "doc.zipper"
         case .apps: "xmark.app"
@@ -86,10 +84,9 @@ struct ContentView: View {
         } detail: {
             switch selection ?? .overview {
             case .overview: OverviewView(usage: $usage)
-            case .clean: CleanView(onFinish: refreshUsage)
+            case .clean: CacheCleanView(onFinish: refreshUsage)
             case .folders: FoldersView()
             case .installers: InstallersView(onFinish: refreshUsage)
-            case .designCaches: DesignCacheView(onFinish: refreshUsage)
             case .screenshots: ScreenshotsView(onFinish: refreshUsage)
             case .archives: ArchivesView(onFinish: refreshUsage)
             case .apps: AppsView(onFinish: refreshUsage)
