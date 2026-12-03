@@ -35,14 +35,27 @@ public enum UninstallDetector {
     }
 
     /// Apps that are really gone: their path disappeared and no app with the same bundle ID exists
-    /// anywhere else. Updates (delete then re-create) and moves between folders are not removals.
-    public static func removedApps(before: [String: InstalledApp], after: [String: InstalledApp]) -> [InstalledApp] {
+    /// anywhere else. Updates (delete then re-create) and moves between folders are not removals,
+    /// and neither is a move out of the watched folders (to the Desktop, an external drive), which
+    /// `isInstalledElsewhere` catches by asking the system where the app now lives.
+    public static func removedApps(
+        before: [String: InstalledApp], after: [String: InstalledApp],
+        isInstalledElsewhere: (String) -> Bool = { _ in false }
+    ) -> [InstalledApp] {
         let remainingIDs = Set(after.values.map(\.bundleID))
         return before
             .filter { after[$0.key] == nil && !remainingIDs.contains($0.value.bundleID) }
+            .filter { !isInstalledElsewhere($0.value.bundleID) }
             .map(\.value)
             .filter { AppInventory.isRemovable($0, ownBundleID: nil) }
             .sorted { $0.name < $1.name }
+    }
+
+    /// Whether an app at this path still counts as installed: it exists and isn't sitting in a Trash.
+    public static func isLiveInstall(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        return FileManager.default.fileExists(atPath: path)
+            && !path.contains("/.Trash/") && !path.contains("/.Trashes/")
     }
 
     /// The leftovers the helper may clean without asking about each file: never app data.

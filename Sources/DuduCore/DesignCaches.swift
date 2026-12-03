@@ -161,7 +161,8 @@ public enum DesignCaches {
             bundleIDPrefixes: ["notion.id"]),
     ]
 
-    /// Expands a home-relative glob into existing directories.
+    /// Expands a home-relative glob into existing directories. Symbolic links are skipped: emptying
+    /// one would delete the contents of wherever it points (an external drive, a project folder).
     public static func expand(_ pattern: String, home: URL = FileOps.home) -> [URL] {
         let absolute = home.appendingPathComponent(pattern).path
         var result = glob_t()
@@ -169,10 +170,11 @@ public enum DesignCaches {
         guard glob(absolute, 0, nil, &result) == 0 else { return [] }
         return (0..<Int(result.gl_pathc)).compactMap { index in
             guard let cPath = result.gl_pathv[index] else { return nil }
-            var isDirectory: ObjCBool = false
-            let path = String(cString: cPath)
-            guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else { return nil }
-            return URL(fileURLWithPath: path)
+            let url = URL(fileURLWithPath: String(cString: cPath))
+            guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                  values.isDirectory == true, values.isSymbolicLink != true
+            else { return nil }
+            return url
         }
     }
 

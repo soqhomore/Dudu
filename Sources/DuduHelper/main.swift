@@ -109,7 +109,9 @@ final class Helper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
 
     private func appsChanged() {
         let current = UninstallDetector.snapshot()
-        let removed = UninstallDetector.removedApps(before: known, after: current)
+        let removed = UninstallDetector.removedApps(before: known, after: current) { bundleID in
+            NSWorkspace.shared.urlsForApplications(withBundleIdentifier: bundleID).contains(where: UninstallDetector.isLiveInstall)
+        }
         known = current
         guard HelperSettings.isOn(HelperSettings.watchUninstallsKey) else { return }
         for app in removed {

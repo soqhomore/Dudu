@@ -9,6 +9,9 @@ public enum ZipReader {
     private static let endSignature: UInt32 = 0x0605_4B50
     private static let centralSignature: UInt32 = 0x0201_4B50
     private static let maxEndRecordSearch = 22 + 65_535
+    /// Real central directories are a few hundred bytes per file; anything larger is corrupt or hostile,
+    /// and trusting it would read gigabytes into memory.
+    static let maxDirectorySize: UInt64 = 64 * 1024 * 1024
 
     /// Lists the files in a zip by reading its central directory.
     /// Returns nil for anything this reader can't vouch for (ZIP64, corrupt, unsafe or undecodable names),
@@ -28,7 +31,7 @@ public enum ZipReader {
         let directorySize = UInt64(tail.uint32(at: endIndex + 12))
         let directoryOffset = UInt64(tail.uint32(at: endIndex + 16))
         guard totalEntries != 0xFFFF, directoryOffset != 0xFFFF_FFFF,
-              directoryOffset + directorySize <= fileSize,
+              directorySize <= maxDirectorySize, directoryOffset + directorySize <= fileSize,
               (try? handle.seek(toOffset: directoryOffset)) != nil,
               let directory = try? handle.read(upToCount: Int(directorySize)),
               directory.count == Int(directorySize)

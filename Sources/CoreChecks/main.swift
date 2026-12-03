@@ -98,6 +98,16 @@ check(DesignCaches.empty(target).isEmpty, "emptying succeeds")
 check(target.folders.allSatisfy { FileManager.default.fileExists(atPath: $0.path) }, "cache folders themselves are kept")
 check(DesignCaches.measure(rule, home: fakeHome).bytes == 0, "cache contents removed")
 check(FileManager.default.fileExists(atPath: fakeHome.appendingPathComponent("App/Profile/v2/Documents/keep.fig").path), "non-cache sibling untouched")
+// A cache path that is a symlink (say, to a project folder) is skipped, so its target is never emptied.
+let outside = try makeTempDir()
+try write(100, to: outside.appendingPathComponent("project.c4d"))
+try FileManager.default.createDirectory(at: fakeHome.appendingPathComponent("Linked"), withIntermediateDirectories: true)
+try FileManager.default.createSymbolicLink(at: fakeHome.appendingPathComponent("Linked/Cache"), withDestinationURL: outside)
+let linkRule = CacheRule(id: "l", appName: "L", symbol: "x", note: "", patterns: ["Linked/Cache", "Linked/*"], bundleIDPrefixes: [])
+check(DesignCaches.measure(linkRule, home: fakeHome).folders.isEmpty, "symlinked cache folders are skipped")
+_ = DesignCaches.empty(DesignCaches.measure(linkRule, home: fakeHome))
+check(FileManager.default.fileExists(atPath: outside.appendingPathComponent("project.c4d").path), "symlink target untouched")
+try FileManager.default.removeItem(at: outside)
 check(DesignCaches.isLocked(rule, runningBundleIDs: ["com.apple.finder", "com.test.App"]), "locked while app runs")
 check(!DesignCaches.isLocked(rule, runningBundleIDs: ["com.apple.finder", "com.testing"]), "not locked by unrelated prefix")
 check(DesignCaches.rules.allSatisfy { !$0.patterns.contains { $0.contains("vana") } }, "Xmind documents folder is never a cache target")
@@ -171,6 +181,18 @@ check(ArchiveMatcher.scan(roots: [work]).map(\.name) == ["과제.zip"], "scan re
 try Data("not a zip at all".utf8).write(to: work.appendingPathComponent("broken.zip"))
 check(ZipReader.entries(of: work.appendingPathComponent("broken.zip")) == nil, "corrupt zip returns nil")
 check(ZipReader.parseCentralDirectory(Data(), expectedCount: 1) == nil, "truncated directory returns nil")
+// An end record claiming a 100MB directory in a file that really is that big must not be trusted.
+let hugeZip = work.appendingPathComponent("huge.zip")
+FileManager.default.createFile(atPath: hugeZip.path, contents: nil)
+let hugeHandle = try FileHandle(forWritingTo: hugeZip)
+try hugeHandle.truncate(atOffset: 100 * 1024 * 1024 + 22)
+try hugeHandle.seek(toOffset: 100 * 1024 * 1024)
+var endRecord = Data([0x50, 0x4B, 0x05, 0x06, 0, 0, 0, 0, 1, 0, 1, 0])
+endRecord += withUnsafeBytes(of: UInt32(100 * 1024 * 1024).littleEndian) { Data($0) }
+endRecord += Data([0, 0, 0, 0, 0, 0])
+hugeHandle.write(endRecord)
+try hugeHandle.close()
+check(ZipReader.entries(of: hugeZip) == nil, "oversized central directory is refused, not read")
 try FileManager.default.removeItem(at: work)
 
 // MARK: 1.3 — app uninstall, orphans, undo
@@ -290,6 +312,11 @@ let after = [
 check(UninstallDetector.removedApps(before: before, after: after).map(\.bundleID) == ["us.zoom.xos"],
       "only apps gone everywhere count as removed; moves, updates and Apple apps don't")
 check(UninstallDetector.removedApps(before: before, after: before).isEmpty, "no change, no removals")
+check(UninstallDetector.removedApps(before: before, after: after, isInstalledElsewhere: { $0 == "us.zoom.xos" }).isEmpty,
+      "an app moved out of the watched folders is not a removal")
+check(!UninstallDetector.isLiveInstall(URL(fileURLWithPath: "/Volumes/X/.Trashes/501/Zoom.app")), "an app in a Trash is not installed")
+check(!UninstallDetector.isLiveInstall(URL(fileURLWithPath: "/Applications/DoesNotExist.app")), "a missing app is not installed")
+check(UninstallDetector.isLiveInstall(URL(fileURLWithPath: "/System/Applications/Calculator.app")), "an existing app is installed")
 
 let mixed = [
     Leftover(url: URL(fileURLWithPath: "/a"), kind: .cache, size: 1),
