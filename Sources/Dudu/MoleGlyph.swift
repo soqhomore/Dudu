@@ -47,6 +47,8 @@ struct MoleEmptyState<Actions: View>: View {
         } actions: {
             actions
         }
+        // Fill the space left under a screen's header so the mole sits in the middle.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

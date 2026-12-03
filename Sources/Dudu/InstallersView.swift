@@ -18,20 +18,23 @@ struct InstallersView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("\(files.count)개 · \(files.reduce(0) { $0 + $1.size }.formattedBytes)")
-                    .font(.headline)
-                Spacer()
-                if !selection.isEmpty {
-                    Text("\(selection.count)개 선택 · \(selectedBytes.formattedBytes)").foregroundStyle(.secondary)
+            if !files.isEmpty {
+                HStack {
+                    Text("\(files.count)개 · \(files.reduce(0) { $0 + $1.size }.formattedBytes)")
+                        .font(.headline)
+                    Spacer()
+                    if !selection.isEmpty {
+                        Text("\(selection.count)개 선택 · \(selectedBytes.formattedBytes)").foregroundStyle(.secondary)
+                    }
                 }
+                .padding()
             }
-            .padding()
 
             if let errorText {
                 ContentUnavailableView("Downloads를 읽을 수 없어요", systemImage: "lock", description: Text(errorText))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if isLoading {
-                ProgressView("찾는 중…").frame(maxHeight: .infinity)
+                ProgressView("찾는 중…").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if files.isEmpty {
                 MoleEmptyState(title: "설치 파일이 없어요", message: "Downloads가 깔끔해요.")
             } else {

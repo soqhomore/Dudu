@@ -353,11 +353,13 @@ private struct OrphansList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("\(groups.count)개 앱 · \(groups.reduce(0) { $0 + $1.size }.formattedBytes)").font(.headline)
-                    Spacer()
-                    if !chosen.isEmpty {
-                        Text("\(chosen.count)개 선택 · \(chosenBytes.formattedBytes)").foregroundStyle(.secondary)
+                if !groups.isEmpty {
+                    HStack {
+                        Text("\(groups.count)개 앱 · \(groups.reduce(0) { $0 + $1.size }.formattedBytes)").font(.headline)
+                        Spacer()
+                        if !chosen.isEmpty {
+                            Text("\(chosen.count)개 선택 · \(chosenBytes.formattedBytes)").foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Text("앱은 지웠는데 설정이나 캐시가 남은 경우예요. 같은 회사의 다른 앱이 설치돼 있으면 공용 파일일 수 있어서 보여주지 않아요.")

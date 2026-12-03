@@ -16,11 +16,13 @@ struct ArchivesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("\(matches.count)개 · \(matches.reduce(0) { $0 + $1.size }.formattedBytes)").font(.headline)
-                    Spacer()
-                    if !selection.isEmpty {
-                        Text("\(selection.count)개 선택 · \(selectedBytes.formattedBytes)").foregroundStyle(.secondary)
+                if !matches.isEmpty {
+                    HStack {
+                        Text("\(matches.count)개 · \(matches.reduce(0) { $0 + $1.size }.formattedBytes)").font(.headline)
+                        Spacer()
+                        if !selection.isEmpty {
+                            Text("\(selection.count)개 선택 · \(selectedBytes.formattedBytes)").foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Text("압축 파일 안의 모든 파일이 원본 폴더에 같은 크기로 남아 있는 것만 보여줘요. 제출 기록으로 보관해야 하는 파일은 남겨두세요.")

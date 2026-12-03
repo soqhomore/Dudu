@@ -27,9 +27,9 @@ struct ScreenshotsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            summary
+            if !files.isEmpty { summary }
             if isLoading && files.isEmpty {
-                ProgressView("스크린샷을 찾는 중…").frame(maxHeight: .infinity)
+                ProgressView("스크린샷을 찾는 중…").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if files.isEmpty {
                 MoleEmptyState(title: "스크린샷이 없어요", message: "찾는 폴더를 확인했어요. 깔끔하네요!")
             } else {
