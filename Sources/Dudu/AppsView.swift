@@ -7,6 +7,8 @@ final class AppRouter: ObservableObject {
     @Published var pendingApp: InstalledApp?
     @Published var openAppsPane = false
     @Published var dropError: String?
+    /// Set by a notification link to open the "지운 앱의 찌꺼기" view.
+    @Published var showLeftovers = false
 
     func handleDropped(_ urls: [URL]) {
         guard let url = urls.first(where: { $0.pathExtension == "app" }) else { return }
@@ -66,6 +68,9 @@ struct AppsView: View {
         }
         .onChange(of: router.pendingApp) { _, app in
             if app != nil { mode = .installed }
+        }
+        .onChange(of: router.showLeftovers, initial: true) { _, show in
+            if show { mode = .leftovers; router.showLeftovers = false }
         }
     }
 }

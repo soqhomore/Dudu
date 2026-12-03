@@ -259,5 +259,53 @@ check(trashOutcome.records.count == 1 && !FileManager.default.fileExists(atPath:
 check(FileOps.restore(trashOutcome.records).isEmpty && FileManager.default.fileExists(atPath: realTrashed.path), "real Trash round trip restores the file")
 try FileManager.default.removeItem(at: undoDir)
 
+// MARK: 1.4 — background helper
+
+func app(_ path: String, _ id: String) -> InstalledApp {
+    InstalledApp(url: URL(fileURLWithPath: path), name: (path as NSString).lastPathComponent, bundleID: id)
+}
+let before = [
+    "/Applications/Figma.app": app("/Applications/Figma.app", "com.figma.Desktop"),
+    "/Applications/Zoom.app": app("/Applications/Zoom.app", "us.zoom.xos"),
+    "/Applications/Old/Notion.app": app("/Applications/Old/Notion.app", "notion.id"),
+    "/Applications/Safari.app": app("/Applications/Safari.app", "com.apple.Safari"),
+]
+let after = [
+    "/Applications/Figma.app": app("/Applications/Figma.app", "com.figma.Desktop"),   // updated in place
+    "/Applications/Notion.app": app("/Applications/Notion.app", "notion.id"),         // moved to another folder
+]
+check(UninstallDetector.removedApps(before: before, after: after).map(\.bundleID) == ["us.zoom.xos"],
+      "only apps gone everywhere count as removed; moves, updates and Apple apps don't")
+check(UninstallDetector.removedApps(before: before, after: before).isEmpty, "no change, no removals")
+
+let mixed = [
+    Leftover(url: URL(fileURLWithPath: "/a"), kind: .cache, size: 1),
+    Leftover(url: URL(fileURLWithPath: "/b"), kind: .settings, size: 1),
+    Leftover(url: URL(fileURLWithPath: "/c"), kind: .userData, size: 1),
+    Leftover(url: URL(fileURLWithPath: "/d"), kind: .background, size: 1),
+]
+check(UninstallDetector.autoCleanable(mixed).map(\.url.path) == ["/a", "/b", "/d"], "helper never auto-cleans app data")
+
+let gb = NudgePolicy.gigabyte
+let quiet = NudgeInput(designCacheBytes: gb, oldScreenshotCount: 10, oldScreenshotBytes: gb / 10, installerBytes: gb / 2, freeFraction: 0.3)
+check(NudgePolicy.due(quiet, lastSent: [:]).isEmpty, "below every threshold, no nudges")
+let busy = NudgeInput(designCacheBytes: 3 * gb, oldScreenshotCount: 80, oldScreenshotBytes: gb / 2, installerBytes: 2 * gb, freeFraction: 0.05)
+check(Set(NudgePolicy.due(busy, lastSent: [:]).map(\.kind)) == Set(NudgeKind.allCases), "every threshold crossed, every nudge")
+let shotsByBytes = NudgeInput(oldScreenshotCount: 3, oldScreenshotBytes: 2 * gb)
+check(NudgePolicy.due(shotsByBytes, lastSent: [:]).map(\.kind) == [.screenshots], "screenshots nudge on size alone")
+let now = Date()
+check(NudgePolicy.due(busy, lastSent: [.designCaches: now.addingTimeInterval(-3 * 86400)], now: now).allSatisfy { $0.kind != .designCaches },
+      "a kind sent 3 days ago waits")
+check(NudgePolicy.due(busy, lastSent: [.designCaches: now.addingTimeInterval(-8 * 86400)], now: now).contains { $0.kind == .designCaches },
+      "a kind sent 8 days ago fires again")
+check(NudgePolicy.due(busy, lastSent: [:]).first { $0.kind == .lowDisk }?.body.contains("5%") == true, "low disk message shows the percentage")
+
+let testDefaults = UserDefaults(suiteName: "dudu-checks-\(UUID())")!
+check(HelperSettings.isOn(HelperSettings.nudgesKey, in: testDefaults), "helper features default to on")
+testDefaults.set(false, forKey: HelperSettings.nudgesKey)
+check(!HelperSettings.isOn(HelperSettings.nudgesKey, in: testDefaults), "helper feature can be turned off")
+HelperSettings.markSent(.screenshots, at: now, in: testDefaults)
+check(HelperSettings.lastSent(in: testDefaults)[.screenshots] == now, "last nudge dates persist")
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

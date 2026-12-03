@@ -18,9 +18,15 @@ struct DuduApp: App {
                 .environmentObject(router)
                 .environmentObject(trash)
                 .onAppear { appDelegate.router = router }
+                // Notification links reuse the open window instead of opening another.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
         .windowResizability(.contentMinSize)
         .commands { TrashUndoCommands(trash: trash) }
+
+        Settings {
+            SettingsView()
+        }
     }
 }
 
@@ -35,6 +41,16 @@ enum Pane: String, CaseIterable, Identifiable {
     case apps = "앱 삭제"
 
     var id: Self { self }
+
+    /// The pane named in a `dudu://pane/<name>` link from a helper notification.
+    init?(link: String) {
+        let byLink: [String: Pane] = [
+            "overview": .overview, "clean": .clean, "apps": .apps, "designCaches": .designCaches,
+            "screenshots": .screenshots, "archives": .archives, "installers": .installers, "folders": .folders,
+        ]
+        guard let pane = byLink[link] else { return nil }
+        self = pane
+    }
 
     static let sidebarOrder: [Pane] = [.overview, .clean, .apps, .designCaches, .screenshots, .archives, .installers, .folders]
 
@@ -93,6 +109,15 @@ struct ContentView: View {
                     .padding(6)
                     .overlay { Label("여기에 놓으면 앱 삭제를 시작해요", systemImage: "xmark.app").font(.title3).padding().background(.regularMaterial, in: Capsule()) }
                     .allowsHitTesting(false)
+            }
+        }
+        .onOpenURL { url in
+            switch url.host() {
+            case "pane": selection = Pane(link: url.lastPathComponent) ?? selection
+            case "leftovers":
+                selection = .apps
+                router.showLeftovers = true
+            default: break
             }
         }
         .onChange(of: router.openAppsPane) { _, open in

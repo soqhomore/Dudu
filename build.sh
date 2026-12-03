@@ -58,12 +58,16 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Dudu</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.3</string>
-  <key>CFBundleVersion</key><string>4</string>
+  <key>CFBundleShortVersionString</key><string>1.4</string>
+  <key>CFBundleVersion</key><string>5</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>CFBundleDevelopmentRegion</key><string>ko</string>
   <key>LSHasLocalizedDisplayName</key><true/>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>io.github.soqhomore.dudu</string>
+    <key>CFBundleURLSchemes</key><array><string>dudu</string></array>
+  </dict></array>
   <key>CFBundleDocumentTypes</key><array><dict>
     <key>CFBundleTypeName</key><string>Application</string>
     <key>CFBundleTypeRole</key><string>Viewer</string>
@@ -73,6 +77,30 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHumanReadableCopyright</key><string>Copyright © 2026 soqhomore. GPL-3.0 라이선스.</string>
 </dict></plist>
 PLIST
+# Background helper, started at login through SMAppService.loginItem.
+HELPER="$APP/Contents/Library/LoginItems/DuduHelper.app"
+mkdir -p "$HELPER/Contents/MacOS" "$HELPER/Contents/Resources"
+swiftc "${FLAGS[@]}" -module-name DuduHelper \
+  Sources/DuduCore/*.swift Sources/DuduHelper/main.swift -o "$HELPER/Contents/MacOS/DuduHelper"
+cp Resources/AppIcon.icns "$HELPER/Contents/Resources/"
+cat > "$HELPER/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>두두 도우미</string>
+  <key>CFBundleDisplayName</key><string>두두 도우미</string>
+  <key>CFBundleIdentifier</key><string>io.github.soqhomore.dudu.helper</string>
+  <key>CFBundleExecutable</key><string>DuduHelper</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")</string>
+  <key>CFBundleVersion</key><string>$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+codesign --force --sign - "$HELPER"
+
 # Korean systems show the app as 두두 in Finder, the Dock and the menu bar; others see Dudu.
 for lang in ko en; do mkdir -p "$APP/Contents/Resources/$lang.lproj"; done
 printf 'CFBundleName = "두두";\nCFBundleDisplayName = "두두";\n' > "$APP/Contents/Resources/ko.lproj/InfoPlist.strings"
