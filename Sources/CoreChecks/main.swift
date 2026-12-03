@@ -101,6 +101,19 @@ check(FileManager.default.fileExists(atPath: fakeHome.appendingPathComponent("Ap
 check(DesignCaches.isLocked(rule, runningBundleIDs: ["com.apple.finder", "com.test.App"]), "locked while app runs")
 check(!DesignCaches.isLocked(rule, runningBundleIDs: ["com.apple.finder", "com.testing"]), "not locked by unrelated prefix")
 check(DesignCaches.rules.allSatisfy { !$0.patterns.contains { $0.contains("vana") } }, "Xmind documents folder is never a cache target")
+check(!DesignCaches.rules.contains { $0.appName.contains("Xmind") }, "Xmind is not listed")
+check(Set(DesignCaches.rules.map(\.id)).count == DesignCaches.rules.count, "cache rule ids are unique")
+// Every path must name a cache: a folder called *cache*, or one inside such a folder (Library/Caches,
+// CapCut's Cache). Anything else needs a deliberate exception here.
+let namedCaches = DesignCaches.rules.flatMap(\.patterns).filter { pattern in
+    !pattern.split(separator: "/").contains { $0.lowercased().contains("cache") } && !pattern.hasSuffix("Adobe/Common/Peak Files")
+}
+check(namedCaches.isEmpty, "every cache path is a cache folder (got \(namedCaches))")
+let userDataWords = ["autosave", "backup", "clouddraft", "projects", "indexeddb", "local storage", "effect", "documents"]
+let touchesUserData = DesignCaches.rules.flatMap(\.patterns).filter { pattern in
+    userDataWords.contains { pattern.lowercased().contains($0) }
+}
+check(touchesUserData.isEmpty, "no cache path reaches drafts, backups or app storage (got \(touchesUserData))")
 try FileManager.default.removeItem(at: fakeHome)
 
 // Screenshots: name prefixes (including decomposed Korean), extension filter, capture attribute.

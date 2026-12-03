@@ -30,7 +30,11 @@
 
 ## 디자인 툴 캐시
 - 앱별 규칙(이름, 경로 패턴, 실행 중 확인용 번들 ID)으로 용량 표시
-- 규칙: Adobe(미디어 캐시·Peak Files·Caches/Adobe·Caches/com.adobe.*·Camera Raw 캐시), Figma(DesktopProfile/*/Cache·Code Cache·GPUCache·Dawn*), Sketch, Xmind(Electron 캐시 폴더만; `vana`는 사용자 문서라 제외)
+- 규칙: Adobe(미디어 캐시·Peak Files·Caches/Adobe·Caches/com.adobe.*·Camera Raw 캐시), Figma(DesktopProfile/*/Cache·Code Cache·GPUCache·Dawn*), Sketch
+- 1.5에서 추가: Canva, Affinity, Pixelmator Pro, Blender, Cinema 4D(_assetcache·Redshift), Rhino(Preview·Texture 캐시), TouchDesigner(FontCache), UltiMaker Cura, DaVinci Resolve(CacheClip), Final Cut Pro(앱 캐시만), CapCut(썸네일·파형·미리 보기 하위 폴더만; cloudDraft·effect 제외), Spline, Framer, Principle, Zeplin, Miro, Notion. Xmind는 디자인 툴이 아니라서 뺐다.
+- 경로 출처: 각 앱 문서와 Homebrew cask의 zap 목록. Electron 앱은 Chromium 캐시 폴더(Cache·Code Cache·GPUCache·Dawn*)만 지운다.
+- 안전 검사(CoreChecks): 모든 경로의 어느 한 단계 이름에 cache가 들어가야 하고(예외: Adobe Peak Files), autosave·backup·cloudDraft·Projects·IndexedDB·Local Storage·effect·Documents가 들어간 경로는 금지.
+- 화면에는 이 맥에서 캐시 폴더를 찾은 툴만 크기순으로 보인다.
 - Blender·C4D는 확실한 사용자 캐시 경로가 없어 제외 (추측 경로로 지우지 않음)
 - 캐시는 다시 생기므로 **영구 삭제**(휴지통으로 보내면 공간이 안 생김). 폴더 자체가 아니라 폴더 안의 내용만 삭제
 - 해당 앱이 실행 중이면 그 규칙은 비활성화하고 "앱을 종료하세요" 표시
