@@ -83,7 +83,11 @@ struct DesignCacheView: View {
     }
 
     private func refreshRunning() {
-        runningIDs = NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)
+        // Only apps with a Dock icon count. Vendors keep background helpers running all the time
+        // (Figma's font agent, Creative Cloud's sync services), and those don't hold these caches open.
+        runningIDs = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap(\.bundleIdentifier)
         selection = selection.filter { id in selectable.contains { $0.id == id } }
     }
 
