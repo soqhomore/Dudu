@@ -123,8 +123,9 @@ final class Helper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
 
     private func offerCleanup(of app: InstalledApp, leftovers: [Leftover], bytes: Int64) {
         let content = UNMutableNotificationContent()
-        content.title = "\(app.name)을(를) 지웠네요"
-        content.body = "남은 설정·캐시 \(bytes.formattedBytes)도 정리할까요? 앱이 만든 데이터는 건드리지 않아요."
+        // "잘 가요, <name>" avoids a 이/가 particle that depends on how the app name is read.
+        content.title = "두두! 잘 가요, \(app.name)"
+        content.body = "남은 짐 \(bytes.formattedBytes), 치울까요?"
         content.categoryIdentifier = Action.leftoversCategory
         content.userInfo = ["link": "dudu://leftovers"]
         let id = "leftovers-\(app.bundleID)-\(UUID().uuidString)"
@@ -140,10 +141,10 @@ final class Helper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         guard !outcome.records.isEmpty else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "\(bytes.formattedBytes)를 휴지통으로 옮겼어요"
+        content.title = "두두두두! \(bytes.formattedBytes) 치웠어요"
         content.body = outcome.failed.isEmpty
-            ? "남은 파일 \(outcome.records.count)개를 정리했어요."
-            : "\(outcome.records.count)개를 정리했고 \(outcome.failed.count)개는 옮기지 못했어요."
+            ? "휴지통에 있어요"
+            : "\(outcome.failed.count)개는 옮기지 못했어요"
         content.categoryIdentifier = Action.cleanedCategory
         let id = "cleaned-\(UUID().uuidString)"
         cleaned[id] = outcome.records
@@ -155,8 +156,9 @@ final class Helper: NSObject, NSApplicationDelegate, UNUserNotificationCenterDel
         let failed = FileOps.restore(records)
         HelperLog.write("undo restored \(records.count - failed.count) of \(records.count)")
         let content = UNMutableNotificationContent()
-        content.title = failed.isEmpty ? "되돌렸어요" : "일부는 되돌리지 못했어요"
-        content.body = failed.isEmpty ? "남은 파일을 원래 자리에 돌려놨어요." : "휴지통에서 직접 꺼내 주세요: \(failed.joined(separator: ", "))"
+        // Problems stay plain; playful copy would make a failure feel less trustworthy.
+        content.title = failed.isEmpty ? "두..두.. 다시 돌려놨어요" : "일부는 되돌리지 못했어요"
+        content.body = failed.isEmpty ? "" : "휴지통에서 직접 꺼내 주세요: \(failed.joined(separator: ", "))"
         post(id: "undone-\(UUID().uuidString)", content: content)
     }
 

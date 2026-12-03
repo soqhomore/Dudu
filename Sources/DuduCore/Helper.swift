@@ -100,23 +100,25 @@ public enum NudgePolicy {
     public static let screenshotAgeDays = 30
     public static let cooldown: TimeInterval = 7 * 24 * 60 * 60
 
+    /// Copy is in the mole's voice: "두두!" found something, "두..두.." a gentle heads-up,
+    /// "두두두!!" urgent. Numbers always stay so the user can decide at a glance.
     public static func due(_ input: NudgeInput, lastSent: [NudgeKind: Date], now: Date = .now) -> [Nudge] {
         var nudges: [Nudge] = []
         if input.freeFraction < lowDiskFraction {
-            nudges.append(Nudge(kind: .lowDisk, title: "저장 공간이 부족해요",
-                                body: "남은 공간이 \(Int((input.freeFraction * 100).rounded()))%예요. 두두에서 정리할 거리를 찾아볼까요?"))
+            nudges.append(Nudge(kind: .lowDisk, title: "두두두!! 공간이 \(Int((input.freeFraction * 100).rounded()))%밖에 안 남았어요",
+                                body: "정리할 거리를 같이 찾아봐요"))
         }
         if input.designCacheBytes >= designCacheLimit {
-            nudges.append(Nudge(kind: .designCaches, title: "디자인 툴 캐시가 쌓였어요",
-                                body: "Figma·Adobe 등의 캐시가 \(input.designCacheBytes.formattedBytes)예요. 지워도 다시 만들어져요."))
+            nudges.append(Nudge(kind: .designCaches, title: "두..두.. 캐시가 \(input.designCacheBytes.formattedBytes) 쌓였어요",
+                                body: "지워도 다시 생겨요"))
         }
         if input.oldScreenshotCount >= screenshotCountLimit || input.oldScreenshotBytes >= screenshotBytesLimit {
-            nudges.append(Nudge(kind: .screenshots, title: "오래된 스크린샷이 많아요",
-                                body: "\(screenshotAgeDays)일 지난 스크린샷이 \(input.oldScreenshotCount)개, \(input.oldScreenshotBytes.formattedBytes)예요."))
+            nudges.append(Nudge(kind: .screenshots, title: "두..두.. 지난 스크린샷 \(input.oldScreenshotCount)장",
+                                body: "\(screenshotAgeDays)일 넘은 것만 \(input.oldScreenshotBytes.formattedBytes)예요"))
         }
         if input.installerBytes >= installerLimit {
-            nudges.append(Nudge(kind: .installers, title: "다 쓴 설치 파일이 있어요",
-                                body: "Downloads에 설치 파일이 \(input.installerBytes.formattedBytes) 있어요."))
+            nudges.append(Nudge(kind: .installers, title: "두두! 다 쓴 설치 파일 \(input.installerBytes.formattedBytes)",
+                                body: "Downloads에 있어요"))
         }
         return nudges.filter { nudge in
             guard let last = lastSent[nudge.kind] else { return true }

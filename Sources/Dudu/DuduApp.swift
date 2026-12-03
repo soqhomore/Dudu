@@ -9,6 +9,7 @@ struct DuduApp: App {
     init() {
         // Launched as a bare binary (not via Finder) the app would otherwise stay a background process.
         NSApplication.shared.setActivationPolicy(.regular)
+        HelperService.refreshAfterUpdate()
     }
 
     var body: some Scene {

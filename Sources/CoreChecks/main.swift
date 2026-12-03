@@ -298,7 +298,9 @@ check(NudgePolicy.due(busy, lastSent: [.designCaches: now.addingTimeInterval(-3 
       "a kind sent 3 days ago waits")
 check(NudgePolicy.due(busy, lastSent: [.designCaches: now.addingTimeInterval(-8 * 86400)], now: now).contains { $0.kind == .designCaches },
       "a kind sent 8 days ago fires again")
-check(NudgePolicy.due(busy, lastSent: [:]).first { $0.kind == .lowDisk }?.body.contains("5%") == true, "low disk message shows the percentage")
+check(NudgePolicy.due(busy, lastSent: [:]).first { $0.kind == .lowDisk }?.title.contains("5%") == true, "low disk message shows the percentage")
+check(NudgePolicy.due(busy, lastSent: [:]).allSatisfy { $0.title.hasPrefix("두") }, "nudges speak in the mole's voice")
+check(NudgePolicy.due(busy, lastSent: [:]).first { $0.kind == .screenshots }?.title.contains("80장") == true, "screenshot nudge keeps the count")
 
 let testDefaults = UserDefaults(suiteName: "dudu-checks-\(UUID())")!
 check(HelperSettings.isOn(HelperSettings.nudgesKey, in: testDefaults), "helper features default to on")

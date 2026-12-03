@@ -73,7 +73,30 @@ enum HelperService {
 
     static var status: SMAppService.Status { service.status }
 
-    static func enable() throws { try service.register() }
+    static func enable() throws {
+        try service.register()
+        HelperSettings.defaults.set(helperStamp, forKey: registeredStampKey)
+    }
 
     static func disable() throws { try service.unregister() }
+
+    private static let registeredStampKey = "helperRegisteredStamp"
+
+    /// Changes whenever the helper binary is replaced, even by a reinstall of the same version.
+    private static var helperStamp: String {
+        let binary = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LoginItems/DuduHelper.app/Contents/MacOS/DuduHelper")
+        let modified = (try? binary.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        return "\(modified.timeIntervalSince1970)"
+    }
+
+    /// macOS pins a login item to the code signature it had when registered. Dudu is ad-hoc signed,
+    /// so every reinstall changes that signature and launchd refuses the new helper
+    /// (OS_REASON_CODESIGNING). Registering again after a reinstall records the new signature.
+    static func refreshAfterUpdate() {
+        guard status == .enabled,
+              HelperSettings.defaults.string(forKey: registeredStampKey) != helperStamp
+        else { return }
+        try? service.unregister()
+        try? enable()
+    }
 }
